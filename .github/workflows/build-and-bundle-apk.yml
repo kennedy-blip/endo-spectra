@@ -12,6 +12,9 @@ env:
   APP_VERSION: 30.0.0-polyglot
   APK_NAME: endo-spectra-v30.0.0.apk
 
+permissions:
+  contents: write
+
 jobs:
   verify-zero-typescript:
     name: Zero-TypeScript Verification
