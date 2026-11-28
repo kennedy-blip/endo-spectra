@@ -238,16 +238,20 @@ public class EndoTremorVoicePlugin extends Plugin implements SensorEventListener
         JSONArray gy = new JSONArray();
         JSONArray gz = new JSONArray();
         int n = 0;
-        for (float[] s : accelRing) {
-            ax.put((double) s[0]);
-            ay.put((double) s[1]);
-            az.put((double) s[2]);
-            n++;
-        }
-        for (float[] s : gyroRing) {
-            gx.put((double) s[0]);
-            gy.put((double) s[1]);
-            gz.put((double) s[2]);
+        try {
+            for (float[] s : accelRing) {
+                ax.put((double) s[0]);
+                ay.put((double) s[1]);
+                az.put((double) s[2]);
+                n++;
+            }
+            for (float[] s : gyroRing) {
+                gx.put((double) s[0]);
+                gy.put((double) s[1]);
+                gz.put((double) s[2]);
+            }
+        } catch (org.json.JSONException e) {
+            Log.e(TAG, "IMU serialization failed", e);
         }
         out.put("status", "COMPLETE");
         out.put("sampleRate", TARGET_SAMPLE_RATE);
@@ -365,8 +369,12 @@ public class EndoTremorVoicePlugin extends Plugin implements SensorEventListener
             n = pcmBuffer.size();
             // Downsample to 16 kHz for UI acoustic analysis (24 kHz→16 kHz not needed; 48k→16k stride 3)
             int stride = 3;
-            for (int i = 0; i < n; i += stride) {
-                pcm.put((int) pcmBuffer.get(i));
+            try {
+                for (int i = 0; i < n; i += stride) {
+                    pcm.put((int) pcmBuffer.get(i));
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "PCM serialization failed", e);
             }
         }
         out.put("status", "COMPLETE");

@@ -12,8 +12,7 @@ import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.params.StreamConfigurationMap;
-import android.image.Image;
-import android.image.ImageReader;
+import android.media.Image;
 import android.media.ImageReader;
 import android.os.Build;
 import android.os.Handler;
@@ -131,7 +130,14 @@ public class EndoStripDensitometerPlugin extends Plugin {
                 out.put("error", e.getMessage());
             }
         }
-        out.put("targetRoi", new JSArray(new Object[]{testRoi[0], testRoi[1], controlRoi[0], controlRoi[1]}));
+        JSArray targetRoi = new JSArray();
+        try {
+            targetRoi.put((double) testRoi[0]);
+            targetRoi.put((double) testRoi[1]);
+            targetRoi.put((double) controlRoi[0]);
+            targetRoi.put((double) controlRoi[1]);
+        } catch (org.json.JSONException ignored) { }
+        out.put("targetRoi", targetRoi);
         call.resolve(out);
     }
 
@@ -202,7 +208,7 @@ public class EndoStripDensitometerPlugin extends Plugin {
                                 CaptureRequest.CONTROL_AWB_MODE_OFF);
                         // Fixed gains approximating D65 daylight (R/B calibrated in UI)
                         previewRequestBuilder.set(CaptureRequest.COLOR_CORRECTION_GAINS,
-                                android.util.Rational[] {
+                                new android.util.Rational[] {
                                         new android.util.Rational(210, 100),
                                         new android.util.Rational(100, 100),
                                         new android.util.Rational(100, 100),
@@ -343,6 +349,8 @@ public class EndoStripDensitometerPlugin extends Plugin {
             out.put("aeLocked", aeLocked);
             out.put("torch", torchOn);
             out.put("frameIndex", imageCounter);
+        } catch (org.json.JSONException e) {
+            Log.e(TAG, "frame serialization failed", e);
         } finally {
             // image closed by listener
         }

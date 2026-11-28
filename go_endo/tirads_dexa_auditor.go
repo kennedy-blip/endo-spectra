@@ -165,7 +165,7 @@ func ClassifyDexa(tFN, tLS float64) (string, float64) {
 }
 
 // FractureRisk returns simplified 10-year major osteoporotic & hip probabilities (%).
-func FractureRisk(age float64, female bool, tFN, previousFracture, parentHip, smoking, alcohol, steroid bool, bmi float64) (float64, float64) {
+func FractureRisk(age float64, female bool, tFN float64, previousFracture, parentHip, smoking, alcohol, steroid bool, bmi float64) (float64, float64) {
 	logit := -3.5
 	logit += (age - 65) * 0.045
 	if female {
