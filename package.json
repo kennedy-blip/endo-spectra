@@ -1,0 +1,21 @@
+{
+  "name": "endo-spectra",
+  "version": "30.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dietrich SPINA-GT/GD Thyroid Deiodinase & Thyrotoxic Tremor/Voice Lab, HPA-Axis CAR & Steroid-Taper ODE Solver, Kalman BBT + Optical LH Ovulation/PCOS Scanner, Multi-Ester HRT/TRT/GLP-1 Depot Pharmacokinetics & ACR TI-RADS/DEXA Quote Auditor",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "cap:sync": "npx cap sync android",
+    "apk": "npm run build && npx cap sync android && cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "vite": "^6.0.7"
+  }
+}

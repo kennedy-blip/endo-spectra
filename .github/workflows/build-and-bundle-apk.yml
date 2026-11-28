@@ -1,0 +1,200 @@
+name: Build & Bundle Android APK
+
+on:
+  push:
+    branches: [main, 'arena/**']
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  APP_VERSION: 30.0.0-polyglot
+  APK_NAME: endo-spectra-v30.0.0.apk
+
+jobs:
+  verify-zero-typescript:
+    name: Zero-TypeScript Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Assert no .ts/.tsx/tsconfig.json
+        run: |
+          set -euo pipefail
+          FOUND=$(find . -type f \( -name '*.ts' -o -name '*.tsx' -o -name 'tsconfig.json' \) \
+            -not -path './node_modules/*' -not -path './.git/*' -not -path './android/*' \
+            -not -path './rust-endo/target/*' || true)
+          if [ -n "$FOUND" ]; then
+            echo "::error::TypeScript files detected (0.0% TS required):"
+            echo "$FOUND"
+            exit 1
+          fi
+          if grep -rn 'lang="ts"' src/ 2>/dev/null; then
+            echo "::error::lang=\"ts\" found in .vue files"
+            exit 1
+          fi
+          echo "✅ Zero TypeScript verified"
+
+  build-web:
+    name: Vite + Vue 3.5 Production Build
+    runs-on: ubuntu-latest
+    needs: verify-zero-typescript
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Upload dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: dist
+          retention-days: 7
+
+  test-go-rust:
+    name: Go 1.22 + Rust Solver Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go 1.22
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Go vet & build
+        run: |
+          cd go_endo && go vet ./... && go build ./...
+          cd ../api && go vet ./... && go build ./...
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust test (RK4 HPA + depot PK)
+        run: cargo test --manifest-path rust-endo/Cargo.toml
+
+  build-apk:
+    name: Capacitor Android Release APK
+    runs-on: ubuntu-latest
+    needs: [build-web, test-go-rust]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Preserve handwritten native plugins
+        run: |
+          mkdir -p "$RUNNER_TEMP/endo-plugins"
+          if [ -d android/app/src/main/java/com/endospectra/plugins ]; then
+            cp android/app/src/main/java/com/endospectra/plugins/*.java "$RUNNER_TEMP/endo-plugins/" 2>/dev/null || true
+          fi
+          rm -rf android
+          npx cap add android
+
+      - name: Restore plugins + register in MainActivity
+        run: |
+          mkdir -p android/app/src/main/java/com/endospectra/plugins
+          cp "$RUNNER_TEMP/endo-plugins/"*.java android/app/src/main/java/com/endospectra/plugins/
+          MAIN=$(find android/app/src/main/java -name MainActivity.java | head -n 1)
+          if [ -n "$MAIN" ] && ! grep -q EndoTremorVoice "$MAIN"; then
+            if grep -q 'public MainActivity()' "$MAIN"; then
+              sed -i 's|public MainActivity() {|public MainActivity() {\n    registerPlugin(com.endospectra.plugins.EndoTremorVoicePlugin.class);\n    registerPlugin(com.endospectra.plugins.EndoStripDensitometerPlugin.class);|' "$MAIN"
+            else
+              sed -i 's|public class MainActivity extends BridgeActivity {|public class MainActivity extends BridgeActivity {\n  public MainActivity() {\n    registerPlugin(com.endospectra.plugins.EndoTremorVoicePlugin.class);\n    registerPlugin(com.endospectra.plugins.EndoStripDensitometerPlugin.class);\n  }\n|' "$MAIN"
+            fi
+          fi
+          npx cap sync android
+
+      - name: Gradle assembleRelease (compiles Java 17 plugins)
+        run: |
+          cd android
+          chmod +x gradlew || true
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Locate & rename APK
+        id: apk
+        run: |
+          set -euo pipefail
+          SRC=$(find android -name '*.apk' | head -n 1)
+          if [ -z "$SRC" ]; then
+            echo "::error::No APK produced"
+            exit 1
+          fi
+          mkdir -p public/releases dist/releases
+          cp "$SRC" "public/releases/${APK_NAME}"
+          cp "$SRC" "dist/releases/${APK_NAME}"
+          echo "path=public/releases/${APK_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: SHA-256 checksum
+        id: sha
+        run: |
+          HASH=$(sha256sum "public/releases/${APK_NAME}" | awk '{print $1}')
+          echo "sha256=$HASH" >> "$GITHUB_OUTPUT"
+          echo "SHA-256: $HASH"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: endo-spectra-apk
+          path: |
+            public/releases/${{ env.APK_NAME }}
+            dist/releases/${{ env.APK_NAME }}
+          retention-days: 30
+
+      - name: Write sha256 sidecar
+        run: |
+          sha256sum "public/releases/${APK_NAME}" > "public/releases/${APK_NAME}.sha256"
+          sha256sum "dist/releases/${APK_NAME}" > "dist/releases/${APK_NAME}.sha256"
+
+      - name: Upload SHA-256 manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-checksum
+          path: |
+            public/releases/${{ env.APK_NAME }}.sha256
+            dist/releases/${{ env.APK_NAME }}.sha256
+
+      - name: GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            public/releases/${{ env.APK_NAME }}
+            public/releases/${{ env.APK_NAME }}.sha256
+          body: |
+            ENDO-SPECTRA ${{ env.APP_VERSION }} — Android APK bundle
+            SHA-256 printed in `.sha256` sidecar. Scan the in-app QR for instant install.
