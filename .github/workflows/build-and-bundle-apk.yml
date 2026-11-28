@@ -143,7 +143,12 @@ jobs:
         run: |
           cd android
           chmod +x gradlew || true
-          ./gradlew assembleRelease --no-daemon
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon 2>&1 | tee /tmp/gradle.log || {
+            echo "::error title=Gradle failed::$(grep -E 'error:|FAILURE|What went wrong|Caused by|> Task .* FAILED' /tmp/gradle.log | head -40 | tr '\n' ' | ')"
+            tail -n 60 /tmp/gradle.log
+            exit 1
+          }
 
       - name: Locate & rename APK
         id: apk
