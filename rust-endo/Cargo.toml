@@ -1,0 +1,23 @@
+[package]
+name = "rust-endo"
+version = "30.0.0"
+edition = "2021"
+description = "ENDO-SPECTRA Rust core: RK4 HPA ultradian solver, multi-ester depot superposition, Vermeulen mass-action equilibrium"
+license = "MIT"
+authors = ["ENDO-SPECTRA Biomedical Systems"]
+
+[lib]
+name = "rust_endo"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# WASM bindings are optional; pure-RLib builds work without wasm-bindgen in CI
+wasm-bindgen = { version = "0.2", optional = true }
+
+[features]
+default = []
+wasm = ["wasm-bindgen"]
+
+[profile.release]
+opt-level = 3
+lto = true

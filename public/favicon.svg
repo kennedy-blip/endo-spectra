@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="g" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8b5cf6"/>
+      <stop offset="0.55" stop-color="#06b6d4"/>
+      <stop offset="1" stop-color="#14b8a6"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#070c18"/>
+  <rect x="3" y="3" width="58" height="58" rx="12" stroke="url(#g)" stroke-width="2.5" opacity="0.85"/>
+  <!-- Butterfly / thyroid lobes + pulsatile wave -->
+  <path d="M32 14c-6 4-13 6-16 12-3 6-1 13 4 16 4 2.4 9 1 12-4 3 5 8 6.4 12 4 5-3 7-10 4-16-3-6-10-8-16-12z"
+        fill="url(#g)" opacity="0.92"/>
+  <path d="M12 44c4-6 8-2 12-8s6-2 8-8 4-4 8-2 6 0 8 4"
+        stroke="#e0f2fe" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.95"/>
+  <circle cx="32" cy="32" r="3.4" fill="#070c18" stroke="#e0f2fe" stroke-width="1.8"/>
+</svg>

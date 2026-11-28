@@ -1,0 +1,30 @@
+{
+  "appId": "com.endospectra.clinical",
+  "appName": "ENDO-SPECTRA",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "npmClient": "npm",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#070c18",
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false,
+    "useLegacyBridge": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#070c18",
+      "showSpinner": true,
+      "spinnerColor": "#8b5cf6"
+    },
+    "Keyboard": {
+      "resize": "body",
+      "style": "DARK",
+      "resizeOnFullScreen": true
+    }
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
