@@ -145,8 +145,8 @@ jobs:
           chmod +x gradlew || true
           set -o pipefail
           ./gradlew assembleRelease --no-daemon 2>&1 | tee /tmp/gradle.log || {
-            echo "::error title=Gradle failed::$(grep -E 'error:|FAILURE|What went wrong|Caused by|> Task .* FAILED' /tmp/gradle.log | head -40 | tr '\n' ' | ')"
-            tail -n 60 /tmp/gradle.log
+            echo "::error title=Gradle failed::$(grep -E 'error:|symbol:|location:|required:|found:|FAILURE|What went wrong|Caused by|> Task .* FAILED' /tmp/gradle.log | head -60 | tr '\n' ' | ')"
+            tail -n 80 /tmp/gradle.log
             exit 1
           }
 

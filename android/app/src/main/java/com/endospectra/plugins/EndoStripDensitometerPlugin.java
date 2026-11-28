@@ -117,14 +117,15 @@ public class EndoStripDensitometerPlugin extends Plugin {
         if (cameraId != null && granted) {
             try {
                 CameraCharacteristics ch = cameraManager.getCameraCharacteristics(cameraId);
-                Boolean flash = ch.get(CameraCharacteristics.FEATURE_FLASH_INFO_AVAILABLE);
+                Boolean flash = ch.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
                 out.put("flashAvailable", flash != null && flash);
                 StreamConfigurationMap map = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
                 if (map != null) {
                     Size[] sizes = map.getOutputSizes(ImageFormat.YUV_420_888);
                     out.put("yuvSizes", sizes != null ? sizes.length : 0);
                 }
-                int[] aeRanges = ch.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_RANGES);
+                android.util.Range<Integer>[] aeRanges =
+                        ch.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES);
                 out.put("aeRange", aeRanges != null ? aeRanges.length : 0);
             } catch (CameraAccessException e) {
                 out.put("error", e.getMessage());
@@ -208,12 +209,8 @@ public class EndoStripDensitometerPlugin extends Plugin {
                                 CaptureRequest.CONTROL_AWB_MODE_OFF);
                         // Fixed gains approximating D65 daylight (R/B calibrated in UI)
                         previewRequestBuilder.set(CaptureRequest.COLOR_CORRECTION_GAINS,
-                                new android.util.Rational[] {
-                                        new android.util.Rational(210, 100),
-                                        new android.util.Rational(100, 100),
-                                        new android.util.Rational(100, 100),
-                                        new android.util.Rational(100, 100)
-                                });
+                                new android.hardware.camera2.params.RggbChannelVector(
+                                        2.10f, 1.00f, 1.00f, 1.00f));
                         awbLocked = true;
 
                         // ── Manual AE lock (fixed exposure for I0 baseline) ──
